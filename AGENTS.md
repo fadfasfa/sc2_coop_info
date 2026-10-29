@@ -1,3 +1,4 @@
-# Project specific
-- Make sure all codes and tests run in windows/mac/linux.
-- ALWAYS retain parallelization when doing full folder analysis and parsing.
+# 项目规则
+
+- 代码与测试保持 Windows、macOS、Linux 兼容；完成报告分别说明实际验证的平台及未验证范围。
+- 涉及完整目录分析与解析实现时，保留已有并行能力；需要调整时依据正确性和资源约束验证，不将其解释为所有任务都必须派遣子代理。
