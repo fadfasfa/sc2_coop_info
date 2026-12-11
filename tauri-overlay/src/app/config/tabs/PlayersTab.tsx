@@ -168,7 +168,9 @@ export default function PlayersTab({
         [queryPageRequest, totalPages],
     );
 
+    const pageLoadSequence = React.useRef(0);
     React.useEffect(() => {
+        ++pageLoadSequence.current;
         setCurrentPage(1);
         void loadPageRef.current(queryPageRequest(1));
     }, [queryPageRequest]);
@@ -193,9 +195,12 @@ export default function PlayersTab({
     const handlePageChange = React.useCallback(
         (page: number) => {
             void (async () => {
+                const sequence = ++pageLoadSequence.current;
                 const request = pageRequest(page);
                 await loadPageRef.current(request);
-                setCurrentPage(request.page);
+                if (pageLoadSequence.current === sequence) {
+                    setCurrentPage(request.page);
+                }
             })();
         },
         [pageRequest],

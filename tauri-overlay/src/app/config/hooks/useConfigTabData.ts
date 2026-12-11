@@ -184,6 +184,11 @@ export function useConfigTabData({
         players: null,
         weeklies: null,
     });
+    const tabLoadSequenceRef = React.useRef<Record<DataTabId, number>>({
+        games: 0,
+        players: 0,
+        weeklies: 0,
+    });
     const gamesPageRequestRef = React.useRef<GamesPageRequest>(
         defaultGamesPageRequest(),
     );
@@ -222,6 +227,7 @@ export function useConfigTabData({
             }
 
             tabLoadInFlightRef.current[tabId] = requestKey;
+            const sequence = ++tabLoadSequenceRef.current[tabId];
             try {
                 setIsBusy(true);
                 const payload =
@@ -230,12 +236,14 @@ export function useConfigTabData({
                         : tabId === "players"
                           ? await loadPlayersRequest(playersRequest)
                           : await loadWeekliesRequest();
+                if (tabLoadSequenceRef.current[tabId] !== sequence) return;
                 setTabData((current) => ({
                     ...current,
                     [tabId]: getTabPayload(tabId, payload),
                 }));
                 safeStatus(statusMessage(`ui_status_${tabId}_refreshed`));
             } catch (error) {
+                if (tabLoadSequenceRef.current[tabId] !== sequence) return;
                 safeStatus(
                     statusMessage(
                         `ui_status_load_${tabId}_failed`,
@@ -244,10 +252,14 @@ export function useConfigTabData({
                     ),
                 );
             } finally {
-                if (tabLoadInFlightRef.current[tabId] === requestKey) {
+                if (tabLoadSequenceRef.current[tabId] === sequence) {
                     tabLoadInFlightRef.current[tabId] = null;
+                    setIsBusy(
+                        Object.values(tabLoadInFlightRef.current).some(
+                            (key) => key !== null,
+                        ),
+                    );
                 }
-                setIsBusy(false);
             }
         },
         [safeStatus, setIsBusy],
